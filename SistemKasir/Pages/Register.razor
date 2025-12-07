@@ -1,0 +1,126 @@
+@page "/register"
+@using SistemKasir.Services
+@layout SistemKasir.Layout.LoginLayout
+@inject KasirServices KasirService
+@inject NavigationManager Navigation
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-4">
+            <div class="card mt-5">
+                <div class="card-header bg-info text-white">
+                    <h3 class="text-center mb-0">Register Kasir Baru</h3>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nama Lengkap</label>
+                        <input type="text" class="form-control" @bind="kasirName" />
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <input type="text" class="form-control" @bind="UserName" />
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" class="form-control" @bind="Password" />
+                    </div>
+                    
+                    <button class="btn btn-info w-100" @onclick="HandleRegister" disabled="@isLoading">
+                        @if (isLoading)
+                        {
+                            <span class="spinner-border spinner-border-sm" role="status"></span>
+                            <span> Processing...</span>
+                        }
+                        else
+                        {
+                            <span>Register</span>
+                        }
+                    </button>
+                    
+                    @if (!string.IsNullOrEmpty(Message))
+                    {
+                        <div class="alert alert-success mt-3">
+                            @Message
+                        </div>
+                    }
+                    
+                    @if (!string.IsNullOrEmpty(ErrorMessage))
+                    {
+                        <div class="alert alert-danger mt-3">
+                            @ErrorMessage
+                        </div>
+                    }
+                    
+                    <div class="text-center mt-3">
+                        <p>Sudah punya akun? <a href="/">Login</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string kasirName = "";
+    private string UserName = "";
+    private string Password = "";
+    private string Message = "";
+    private string ErrorMessage = "";
+    private bool isLoading = false;
+
+    private async Task HandleRegister()
+    {
+        Message = "";
+        ErrorMessage = "";
+        isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(kasirName) ||
+                string.IsNullOrWhiteSpace(UserName) ||
+                string.IsNullOrWhiteSpace(Password))
+            {
+                ErrorMessage = "Semua field harus diisi!";
+                return;
+            }
+
+            // Cek apakah username sudah ada
+            var existing = await KasirService.GetKasirByUserNameAsync(UserName);
+            if (existing != null)
+            {
+                ErrorMessage = "Username sudah digunakan!";
+                return;
+            }
+
+            // Buat kasir baru
+            var kasir = new SistemKasir.Data.Kasir
+            {
+                kasirName = kasirName,
+                UserName = UserName,
+                Password = Password
+            };
+
+            await KasirService.AddKasirAsync(kasir);
+
+            // Tampilkan pesan sukses
+            Message = "Register berhasil! Silakan login.";
+
+            // Clear form
+            kasirName = "";
+            UserName = "";
+            Password = "";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Error: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+}

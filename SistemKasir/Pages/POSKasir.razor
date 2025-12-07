@@ -1,0 +1,275 @@
+@page "/pos"
+@inject KategoriMenuServices kategoriServices
+@inject MenuServices menuServices
+@using MenuModel = SistemKasir.Data.Menu
+@using KategoriModel = SistemKasir.Data.KategoriMenu
+
+<div class="space-y-6">
+
+    <!-- HEADER -->
+    <div class="bg-gradient-to-r from-blue-600 to-blue-800 text-white rounded-xl p-6 shadow-lg flex justify-between items-center">
+        <div class="flex items-center gap-4">
+            <div class="text-4xl">🛒</div>
+            <div>
+                <h1 class="text-3xl font-bold">POS KASIR</h1>
+                <p class="text-white/80">Sistem Transaksi Restoran</p>
+            </div>
+        </div>
+
+        <div class="text-right">
+            <div class="bg-white/20 px-4 py-1 rounded-lg text-sm font-semibold">Transaksi #TRX001</div>
+            <div class="text-sm mt-1">15:30:45</div>
+        </div>
+    </div>
+    <!--END HEADER -->
+    
+    <!-- MAIN CONTENT -->
+    <div class="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6">
+
+        <!-- LEFT SIDE -->
+        <div class="space-y-6">
+
+            <!-- DATA PELANGGAN -->
+            <div class="bg-white shadow rounded-xl p-5">
+                <h2 class="font-semibold text-lg mb-3 flex items-center gap-2">
+                    <span class="text-blue-600 text-xl">👤</span> Data Pelanggan
+                </h2>
+                <input type="text" placeholder="Masukkan nama pelanggan"
+                       class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500"/>
+            </div>
+            <!-- END DATA PELANGGAN -->
+            
+            <!-- KATEGORI MENU -->
+            <div class="flex gap-3 flex-wrap">
+                <button @onclick="() => FilterByKategori(0)"
+                        class="px-4 py-2 rounded-lg shadow cursor-pointer @(selectedKategori == 0 ? "bg-blue-600 text-white" : "border border-gray-300")">
+                    Semua
+                </button>
+
+                @foreach (var kategori in kategoriList)
+                {
+                    <button @onclick="() => FilterByKategori(kategori.kategori_id)"
+                            class="px-4 py-2 rounded-lg shadow cursor-pointer @(selectedKategori == kategori.kategori_id ? "bg-blue-600 text-white" : "border border-gray-300")">
+                        @kategori.nama_kategori
+                    </button>
+                }
+            </div>
+            <!-- END KATEGORI MENU -->
+
+            <!-- MENU -->
+            <div class="bg-white shadow rounded-xl p-5">
+                <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                    🍽️ Daftar Menu
+                </h2>
+
+                @if (menuList == null)
+                {
+                    <p>Loading...</p>
+                }
+                else if (!menuList.Any())
+                {
+                    <p class="text-gray-500">Tidak ada menu tersedia.</p>
+                }
+                else
+                {
+                    <div class="grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-5">
+
+                        @foreach (var item in menuList)
+                        {
+                            <div
+                                class="bg-white border rounded-xl p-4 text-center shadow cursor-pointer transition @(item.status ? "hover:shadow-lg" : "opacity-50 cursor-not-allowed")"
+                                @onclick="@(item.status ? (() => AddToCart(item)) : null)">
+                                <div class="text-4xl mb-2">📦</div>
+
+                                <p class="font-semibold">@item.nama_menu</p>
+                                <p class="text-green-600 font-semibold">Rp @item.harga.ToString("N0")</p>
+
+                                <p class="mt-2 px-2 py-1 rounded-lg text-sm font-medium @(item.status ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700")">
+                                    @(item.status ? "Tersedia" : "Habis")
+                                </p>
+                            </div>
+                        }
+
+                    </div>
+                }
+            </div>
+            <!-- END MENU -->
+        </div>
+        <!-- LEFT SIDE -->
+        
+        <!-- RIGHT SIDE -->
+        <div class="space-y-6">
+            <!--KERANJANG -->
+            <div class="bg-white shadow rounded-xl p-5">
+                <h2 class="text-lg font-semibold flex items-center gap-2 mb-3">
+                    🛍️ Keranjang
+                </h2>
+                @if (!cart.Any())
+                {
+                    <p class="text-gray-500 text-center">Belum ada item</p>
+                }
+                else
+                {
+                    @foreach (var c in cart)
+                    {
+                        <div class="flex items-center justify-between bg-gray-100 rounded-lg p-3 mb-2">
+
+                            <div>
+                                <p class="font-semibold">@c.Nama</p>
+                                <p class="text-gray-600 text-sm">Rp @c.Harga.ToString("N0")</p>
+                            </div>
+
+                            <div class="flex items-center gap-2">
+                                <button class="w-7 h-7 border rounded-lg cursor-pointer" @onclick="() => KurangQty(c)">-</button>
+                                <span>@c.Qty</span>
+                                <button class="w-7 h-7 border rounded-lg cursor-pointer" @onclick="() => TambahQty(c)">+</button>
+                            </div>
+
+                            <p class="font-semibold">Rp @c.Subtotal.ToString("N0")</p>
+                        </div>
+                    }
+                }
+            </div>
+            <!--END KERANJANG -->
+            
+            <!--PEMBAYARAN -->
+            <div class="bg-white shadow rounded-xl p-5">
+                <div class="flex justify-between">
+                    <span>Subtotal</span>
+                    <span>Rp @Subtotal.ToString("N0")</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>PPN (10%)</span>
+                    <span>Rp @Ppn.ToString("N0")</span>
+                </div>
+                <hr class="my-2"/>
+                <div class="flex justify-between font-semibold text-green-700">
+                    <span>Total</span>
+                    <span>Rp @Total.ToString("N0")</span>
+                </div>
+                <input type="number" placeholder="Uang Bayar"
+                       @bind="UangBayar"
+                       class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500"/>
+                <div class="flex justify-between font-semibold">
+                    <span>Kembalian</span>
+                    <span class="text-green-600">
+                        @(Kembalian < 0 ? "Belum cukup" : "Rp " + Kembalian.ToString("N0"))
+                    </span>
+                </div>
+                <div class="flex gap-3 mt-5">
+                    <button class="flex-1 border border-gray-400 px-4 py-2 rounded-lg"
+                            @onclick="ClearCart">
+                        🗑 Bersihkan
+                    </button>
+                    <button class="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg shadow hover:bg-blue-700"
+                            @onclick="ProsesPembayaran">
+                        💳 Proses Pembayaran
+                    </button>
+                </div>
+            </div>
+            <!--END PEMBAYARAN -->
+        </div>
+        <!-- RIGHT SIDE (KERANJANG) -->
+    </div>
+    <!-- END MAIN CONTENT -->
+    
+
+</div>
+
+@code {
+
+    public class CartItem
+    {
+        public int MenuId { get; set; }
+        public string Nama { get; set; }
+        public decimal Harga { get; set; }
+        public int Qty { get; set; }
+        public decimal Subtotal => Harga * Qty;
+    }
+
+    private List<MenuModel> menuList = new();
+    private List<KategoriModel> kategoriList = new();
+    private List<CartItem> cart = new();
+    private int selectedKategori = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        kategoriList = await kategoriServices.GetAllKategoriAsync();
+        menuList = await menuServices.GetAllMenuAsync();
+    }
+
+    private async Task FilterByKategori(int kategoriId)
+    {
+        selectedKategori = kategoriId;
+
+        if (kategoriId == 0)
+        {
+            // Semua menu
+            menuList = await menuServices.GetAllMenuAsync();
+        }
+        else
+        {
+            // Filter berdasarkan kategori
+            menuList = await menuServices.GetMenuByKategoriAsync(kategoriId);
+        }
+    }
+
+
+    private void AddToCart(MenuModel item)
+    {
+        var ex = cart.FirstOrDefault(c => c.MenuId == item.menu_id);
+
+        if (ex != null)
+            ex.Qty++;
+        else
+            cart.Add(new CartItem
+            {
+                MenuId = item.menu_id,
+                Nama = item.nama_menu,
+                Harga = item.harga,
+                Qty = 1
+            });
+    }
+
+    private void TambahQty(CartItem c)
+    {
+        c.Qty++;
+    }
+
+    private void KurangQty(CartItem c)
+    {
+        c.Qty--;
+        if (c.Qty <= 0)
+            cart.Remove(c);
+    }
+    private int Subtotal => (int)cart.Sum(c => c.Subtotal);
+    private int Ppn => (int)(Subtotal * 0.10);
+    private int Total => Subtotal + Ppn;
+
+    private int UangBayar { get; set; }
+    private int Kembalian => UangBayar - Total;
+
+    private void ClearCart()
+    {
+        cart.Clear();
+        UangBayar = 0;
+    }
+
+    private void ProsesPembayaran()
+    {
+        if (!cart.Any())
+        {
+            return;
+        }
+
+        if (UangBayar < Total)
+        {
+            return;
+        }
+
+        // TODO: simpan transaksi ke database
+        // bersihkan cart setelah transaksi berhasil
+        ClearCart();
+    }
+
+}

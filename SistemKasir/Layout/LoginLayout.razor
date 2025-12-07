@@ -1,0 +1,74 @@
+@inherits LayoutComponentBase
+
+<div class="login-container">
+    <div class="login-box">
+        @Body
+    </div>
+</div>
+
+<style>
+    .login-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        background-color: #f0f2f5;
+    }
+
+    .login-box {
+        width: 350px;
+        padding: 30px;
+        background-color: white;
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .login-box h3 {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+
+    .login-box div {
+        margin-bottom: 15px;
+    }
+
+    .login-box label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: bold;
+    }
+
+    .login-box input {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #ccc;
+        border-radius: 4px;
+        box-sizing: border-box;
+    }
+
+    .login-box button {
+        width: 100%;
+        padding: 10px;
+        background-color: #007bff;
+        border: none;
+        color: white;
+        font-weight: bold;
+        border-radius: 4px;
+        cursor: pointer;
+    }
+
+    .login-box button:hover {
+        background-color: #0056b3;
+    }
+
+    .login-box p {
+        text-align: center;
+        margin-top: 10px;
+    }
+
+    .error-notif {
+        color: red;
+        text-align: center;
+        margin-top: 10px;
+    }
+</style>

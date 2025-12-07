@@ -1,0 +1,210 @@
+@page "/Menu"
+
+@inject KategoriMenuServices kategoriServices
+@inject MenuServices menuservices
+@inject IJSRuntime JS
+@using MenuModel = SistemKasir.Data.Menu
+@using KategoriModel = SistemKasir.Data.KategoriMenu
+
+<div class="bg-gradient-to-r from-blue-600 to-blue-800 text-white rounded-xl p-6 shadow-lg flex justify-between items-center">
+    <div class="flex items-center gap-4">
+        <div class="text-4xl">📋</div>
+        <div>
+            <h1 class="text-3xl font-bold">DAFTAR MENU</h1>
+            <p class="text-white/80">Sistem Transaksi Restoran</p>
+        </div>
+    </div>
+    <button class="bg-green-600 text-white px-4 py-2 rounded" @onclick="ShowAddForm">+ Tambah Menu</button>
+</div>
+
+
+
+<!-- LIST MENU -->
+@if (menu == null)
+{
+    <p>Loading...</p>
+}
+else if (!menu.Any())
+{
+    <p>Tidak ada menu tersedia.</p>
+}
+else
+{
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mt-2">
+        @foreach (var item in menu)
+        {
+            <div class="bg-white rounded-lg shadow-md p-4 hover:shadow-lg transition-shadow">
+                <h4 class="text-lg font-bold mb-2">@item.nama_menu</h4>
+                <p class="text-gray-600 mb-1">Kategori: 
+                    @kategoriList.FirstOrDefault(x => x.kategori_id == item.kategori_id)?.nama_kategori
+                </p>
+
+                <p class="text-gray-800 font-semibold mb-1">Harga: Rp @item.harga.ToString("N0")</p>
+
+                @if (item.status)
+                {
+                    <span class="text-green-600 font-bold">Tersedia</span>
+                }
+                else
+                {
+                    <span class="text-red-600 font-bold">Tidak Tersedia</span>
+                }
+
+                <div class="flex gap-2 mt-3">
+                    <button class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded"
+                            @onclick="() => EditMenu(item)">Edit</button>
+
+                    <button class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded"
+                            @onclick="() => DeleteMenu(item.menu_id)">Hapus</button>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+
+<!-- ==================== MODAL ==================== -->
+
+@if (showForm)
+{
+    <div class="fixed inset-0 backdrop-blur-sm bg-black/20 flex items-center justify-center z-50">
+        <div class="bg-white w-96 rounded-xl shadow-lg p-6 animate-scaleIn">
+
+            <h2 class="text-xl font-bold mb-4">@((editMode ? "Edit Menu" : "Tambah Menu Baru"))</h2>
+
+            <div class="mb-3">
+                <label class="block font-medium mb-1">Nama Menu:</label>
+                <InputText @bind-Value="formMenu.nama_menu" class="w-full border border-gray-300 rounded px-3 py-2" />
+            </div>
+
+            <div class="mb-3">
+                <label class="block font-medium mb-1">Kategori:</label>
+                <InputSelect @bind-Value="formMenu.kategori_id" class="w-full border border-gray-300 rounded px-3 py-2">
+                    <option value="">-- Pilih Kategori --</option>
+                    @foreach (var k in kategoriList)
+                    {
+                        <option value="@k.kategori_id">@k.nama_kategori</option>
+                    }
+                </InputSelect>
+            </div>
+
+            <div class="mb-3">
+                <label class="block font-medium mb-1">Harga:</label>
+                <InputNumber @bind-Value="formMenu.harga" class="w-full border border-gray-300 rounded px-3 py-2" />
+            </div>
+
+            <div class="mb-3">
+                <label class="block font-medium mb-1">Status:</label>
+
+                <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" class="sr-only peer" @bind="formMenu.status">
+                    <div class="w-11 h-6 bg-gray-300 rounded-full peer-checked:bg-green-500 transition"></div>
+                    <div class="absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow peer-checked:translate-x-5 transition"></div>
+                </label>
+                <span class="ml-2 font-semibold">
+                    @(formMenu.status ? "Tersedia" : "Tidak Tersedia")
+                </span>
+            </div>
+
+            <div class="flex justify-end gap-2 mt-4">
+                <button class="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded"
+                        @onclick="CloseForm">Batal</button>
+
+                <button class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded"
+                        @onclick="SaveMenu">
+                    @((editMode ? "Update" : "Simpan"))
+                </button>
+            </div>
+
+        </div>
+    </div>
+}
+
+@code {
+
+    private List<KategoriModel> kategoriList = new();
+    private List<MenuModel> menu = new();
+    private MenuModel formMenu = new();
+    private bool editMode = false;
+    private bool showForm = false;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        kategoriList = await kategoriServices.GetAllKategoriAsync();
+        await LoadMenu();
+    }
+
+    private async Task LoadMenu()
+    {
+        menu = await menuservices.GetAllMenuAsync() ?? new List<MenuModel>();
+    }
+
+    private void ShowAddForm()
+    {
+        formMenu = new MenuModel { status = true };
+        editMode = false;
+        showForm = true;
+    }
+
+    private void EditMenu(MenuModel m)
+    {
+        formMenu = new MenuModel
+        {
+            menu_id = m.menu_id,
+            nama_menu = m.nama_menu,
+            kategori_id = m.kategori_id,
+            harga = m.harga,
+            status = m.status
+        };
+
+        editMode = true;
+        showForm = true;
+    }
+
+    private void CloseForm()
+    {
+        showForm = false;
+        editMode = false;
+        formMenu = new MenuModel();
+    }
+
+    private async Task SaveMenu()
+    {
+        if (string.IsNullOrWhiteSpace(formMenu.nama_menu))
+        {
+            await JS.InvokeVoidAsync("alert", "Nama menu wajib diisi!");
+            return;
+        }
+
+        // if (formMenu.kategori_id == null || formMenu.kategori_id == 0)
+        // {
+        //     await JS.InvokeVoidAsync("alert", "Kategori wajib dipilih!");
+        //     return;
+        // }
+
+        if (formMenu.harga <= 0)
+        {
+            await JS.InvokeVoidAsync("alert", "Harga tidak boleh 0!");
+            return;
+        }
+
+        if (editMode)
+        {
+            await menuservices.UpdateMenuAsync(formMenu);
+        }
+        else
+        {
+            await menuservices.AddMenuAsync(formMenu);
+        }
+
+        CloseForm();
+        await LoadMenu();
+    }
+
+    private async Task DeleteMenu(int id)
+    {
+        await menuservices.DeleteMenuAsync(id);
+        await LoadMenu();
+    }
+}

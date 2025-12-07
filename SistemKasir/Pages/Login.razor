@@ -1,0 +1,61 @@
+@page "/"
+@page "/login"
+@using SistemKasir.Services
+@using SistemKasir.Data
+@layout SistemKasir.Layout.LoginLayout
+@inject KasirServices KasirService
+@inject NavigationManager Navigation
+
+<h3>Login</h3>
+
+<div>
+    <label>Username:</label>
+    <InputText @bind-Value="UserName" class="form-control" />
+</div>
+
+<div>
+    <label>Password:</label>
+    <InputText @bind-Value="Password" Type="password" class="form-control" />
+</div>
+
+<div style="margin-top:10px;">
+    <button @onclick="HandleLogin">Login</button>
+</div>
+
+@if (!string.IsNullOrEmpty(ErrorMessage))
+{
+    <div class="error-notif">@ErrorMessage</div>
+}
+
+<p>Belum punya akun? <a href="/register">Register</a></p>
+
+@code {
+    private string UserName { get; set; }
+    private string Password { get; set; }
+    private string ErrorMessage { get; set; }
+
+    private async Task HandleLogin()
+    {
+        // reset error
+        ErrorMessage = "";
+
+        if (string.IsNullOrWhiteSpace(UserName) || string.IsNullOrWhiteSpace(Password))
+        {
+            ErrorMessage = "Username dan Password harus diisi!";
+            return;
+        }
+
+        var user = await KasirService.GetKasirByUserNameAsync(UserName);
+
+        if (user != null && user.Password == Password)
+        {
+        
+            Navigation.NavigateTo("/Dashboard");
+        }
+        else
+        {
+            ErrorMessage = "Username atau password salah!";
+            Console.WriteLine("Login gagal"); // Debug
+        }
+    }
+}
